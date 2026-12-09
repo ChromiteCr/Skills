@@ -5,6 +5,17 @@ Library-level changes only; per-skill changes live in each `SKILL.md`.
 
 递增规则见 [VERSIONING.md](VERSIONING.md)。最新的在最上方。
 
+## 0.26.0 — 2026-12-09
+
+新增 `lenticular-card` 0.1.0（draft），Library 按新增 skill 记 MINOR，技能数 64 → 65。
+
+- 一组照片做成光栅卡：翻转、动画、缩放、变形、立体五种效果，按效果定透镜线走向（翻转与动画横向，立体竖向）和帧数上限（DPI ÷ LPI）
+- `scripts/lenticular.py`：`plan` 先算每条透镜几像素、最多几帧；`pitch-test` 出节距测试页找实际线数（带 100 mm 刻度查缩放）；`interlace` 按打印机原生分辨率逐像素交错，非整数节距也出干净的条，每帧先缩到每条透镜一个采样，带出血、裁切线、对位条，可镜像、自动平移对齐、透镜尺度锐化、首尾停帧
+- 每次出图附参数 JSON 和从打印文件取回的每个角度的预览动图；打印文件只出 PNG/TIFF，不覆盖原图
+- 屏幕查看页（单文件 html，`viewer` 子命令也能单独出）：纵向、横向两条滑条，拖动，方向键，自动播放；手机上读陀螺仪的前后、左右两个轴（要用 https 打开）。和实物一样，跨透镜线的方向换画面，沿透镜线只倾斜：翻转与动画上下翻看，立体左右转看
+- 打印、读节距测试、贴合与排查写在 `references/print-and-assemble.md`；照片读写复用摄影类共享的 `image_io.py`
+- 使用者手上暂时没有合适的照片，这一版只用合成图做了自检和一次端到端出图，实物打印效果待验收
+
 ## 0.25.1 — 2026-11-19
 
 `keynote-deck-builder` 升到 0.10.1（0.10.0 未单独发布，两版一起提交）。Library 层只动了索引与 README 的描述，按规则记 PATCH；skill 本身的改动记在它自己的 `CHANGELOG.md`。要点：
