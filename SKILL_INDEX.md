@@ -6,7 +6,7 @@ Index of all skills. Every skill must be registered here; validation enforces it
 登记格式：一行一个 skill，`| skill | 优先级 | 状态 | 版本 | 一句话用途 |`。
 未建成的 skill 状态写 `planned`，版本留 `—`。
 
-Library Version: `0.25.1`
+Library Version: `0.26.0`
 
 ---
 
@@ -212,6 +212,7 @@ Chinese lyric writing plus LLM-to-MIDI composition.
 
 | Skill | 优先级 | 状态 | 版本 | 用途 |
 |---|---|---|---|---|
+| `lenticular-card` | P2 | draft | 0.1.0 | 一组照片做成光栅卡：翻转、动画、缩放、变形、立体；按打印机原生分辨率逐像素交错出 PNG/TIFF，带裁切线与对位条，附节距测试页、每个角度的预览动图和打印贴合步骤；另出屏幕查看页，纵向、横向滑条与拖动展示 2D/3D 效果，手机读陀螺仪两个轴；不猜线数，不出 JPEG |
 | `photo-cinematic-grade` | P2 | draft | 0.21.0 | 确定性 SDR sRGB render、三选候选 candidates 与原尺寸前后对比 compare；独立浮点 sRGB/Oklab/OkLCh、亮度曲线、高光色度滚降、环形分色相调色、分离色调、减法密度、色域映射/占比、抖动量化、显式选区肤色限幅、线性光高光 bloom 、有色边缘光晕与显式种子单色颗粒，自动选区与 CLI 集成待完成；card/lut、计划六风格管线及真实效果待验收 |
 | `photo-caption-writer` | P2 | draft | 0.1.1 | 基于拍摄者确认的事实与 EXIF 写图注或作品阐述，不从画面脑补情绪与意图 |
 | `photo-exif-frame` | P2 | draft | 0.1.1 | 照片下方加信息带：光圈、快门、曝光补偿、ISO、时间、设备；缺字段留空不编造 |
