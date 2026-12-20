@@ -6,7 +6,7 @@ Index of all skills. Every skill must be registered here; validation enforces it
 登记格式：一行一个 skill，`| skill | 优先级 | 状态 | 版本 | 一句话用途 |`。
 未建成的 skill 状态写 `planned`，版本留 `—`。
 
-Library Version: `0.26.0`
+Library Version: `0.27.0`
 
 ---
 
@@ -156,12 +156,14 @@ Chinese lyric writing plus LLM-to-MIDI composition.
 
 ## writing — P1
 
-中文写作风格约束与文体模仿。只在使用者点名时启用。Chinese prose style rules and style mimicry, opt-in only.
+中文风格规则与文体模仿按名称启用。中英文去防御性写作也可由明确的编辑需求触发。
+Ask for a Chinese style by name, or request a pass on defensive wording in Chinese or English.
 
 | Skill | 优先级 | 状态 | 版本 | 用途 |
 |---|---|---|---|---|
 | `zlc` | P2 | draft | 0.1.1 | 四拍点评句式：表态、否定加事实、价值、呼吁；褒贬三开关一起翻 |
 | `writing-rules` | P1 | draft | 0.2.2 | 十五条反 AI 腔规则：禁破折号、禁"不是A，是B"、打破三点式、必须有立场、禁虚构细节、硬性禁用词表、写完即止 |
+| `anti-gpt-defense` | P1 | draft | 0.1.0 | 中英文去防御性写作，按句子功能删改假对比、预先辩护和重复限定，保留真实异议、必要条件和不利证据 |
 
 `zlc` 与 `writing-rules` 互斥，后者专门禁止这种升华腔。
 

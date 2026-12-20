@@ -1,7 +1,7 @@
 # Skills
 
 [![library](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FChromiteCr%2FSkills%2Fmain%2F.claude-plugin%2Fplugin.json&query=%24.version&label=library&color=2f81f7&style=flat-square)](VERSIONING.md)
-[![skills](https://img.shields.io/badge/skills-65-2f81f7?style=flat-square)](SKILL_INDEX.md)
+[![skills](https://img.shields.io/badge/skills-66-2f81f7?style=flat-square)](SKILL_INDEX.md)
 [![last commit](https://img.shields.io/github/last-commit/ChromiteCr/Skills?style=flat-square&color=555555)](https://github.com/ChromiteCr/Skills/commits)
 [![commit activity](https://img.shields.io/github/commit-activity/m/ChromiteCr/Skills?style=flat-square&color=555555)](https://github.com/ChromiteCr/Skills/commits)
 [![stars](https://img.shields.io/github/stars/ChromiteCr/Skills?style=flat-square&color=555555)](https://github.com/ChromiteCr/Skills/stargazers)
@@ -98,6 +98,7 @@ The other half of this is token cost. Never read the whole repo by default. Comp
 
 **Prose**
 
+- **[`anti-gpt-defense`](skills/writing/anti-gpt-defense/SKILL.md)** edits defensive prose in Chinese and English. Try removing a caveat. If the reader would now draw a stronger conclusion or take a different action, keep the words that make the difference. Works on drafts, research reports and replies to reviewers.
 - **[`writing-rules`](skills/writing/writing-rules/SKILL.md)**: Fifteen rules against the AI register in Chinese, including a hard banned-word list and a tone spec. Only active when I ask for it by name, dormant the rest of the time.
 - **[`zlc`](skills/writing/zlc/SKILL.md)**: A four-beat Chinese comment cadence lifted from a classmate. The joke lives in beat two, where a ceremonial tone gets pinned to one very small concrete fact. Mutually exclusive with `writing-rules`, which bans exactly this register.
 
@@ -159,6 +160,12 @@ Copy [templates/skill-template.md](templates/skill-template.md) to `skills/<cate
 ```
 
 It enforces the layout, the plugin manifest, the frontmatter, the test case and the index registration. Do not commit until it passes; `git config core.hooksPath scripts/git-hooks` makes git run it for you. Single-skill zips come from `./scripts/package.sh`. Process is in [CONTRIBUTING.md](CONTRIBUTING.md), version rules in [VERSIONING.md](VERSIONING.md).
+
+## Skill release notes
+
+| 版本 | 日期 | 变更内容 | 类型 |
+|------|------|----------|------|
+| A0a | 2026-12-20 | 新增 `anti-gpt-defense` 0.1.0，支持中英文去防御性写作，收录于技能库 0.27.0 | feat |
 
 ## Not written yet
 
