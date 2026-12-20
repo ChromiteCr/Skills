@@ -1,0 +1,3 @@
+interface:
+  display_name: "Anti-GPT Defense"
+  short_description: "中英文去防御性写作，删掉多余辩解，保留证据、限定和作者语气"

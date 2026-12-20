@@ -5,6 +5,12 @@ Library-level changes only; per-skill changes live in each `SKILL.md`.
 
 递增规则见 [VERSIONING.md](VERSIONING.md)。最新的在最上方。
 
+## 0.27.0 — 2026-12-20
+
+新增 `anti-gpt-defense` 0.1.0（draft），技能数从 65 增至 66。
+
+支持中英文改稿、审阅和起草。按删去一句话对读者判断的影响，区分多余辩解与必要限定。学术写作保留预定指标、反例与不利结果。仅润色时保留作者的立场和把握程度。
+
 ## 0.26.0 — 2026-12-09
 
 新增 `lenticular-card` 0.1.0（draft），Library 按新增 skill 记 MINOR，技能数 64 → 65。
