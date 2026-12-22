@@ -217,7 +217,7 @@ Ask for a Chinese style by name, or request a pass on defensive wording in Chine
 | `lenticular-card` | P2 | draft | 0.1.0 | 一组照片做成光栅卡：翻转、动画、缩放、变形、立体；按打印机原生分辨率逐像素交错出 PNG/TIFF，带裁切线与对位条，附节距测试页、每个角度的预览动图和打印贴合步骤；另出屏幕查看页，纵向、横向滑条与拖动展示 2D/3D 效果，手机读陀螺仪两个轴；不猜线数，不出 JPEG |
 | `photo-cinematic-grade` | P2 | draft | 0.22.0 | 六种电影感配方，按画面建议 2–3 个方向并排出小样。选定后导出全尺寸 JPEG、可选 RGB16 PNG、2.39:1 剧照卡、前后对比与实测回读的 33³ LUT，附肤色候选区、高光、色域和量化检查。保留原来的三个整数配方 |
 | `photo-caption-writer` | P2 | draft | 0.1.1 | 基于拍摄者确认的事实与 EXIF 写图注或作品阐述，不从画面脑补情绪与意图 |
-| `photo-exif-frame` | P2 | draft | 0.1.1 | 照片下方加信息带：光圈、快门、曝光补偿、ISO、时间、设备；缺字段留空不编造 |
+| `photo-exif-frame` | P2 | draft | 0.2.0 | 照片下方加拍摄参数信息带。可从匹配的电影感调色报告读取光圈、快门、ISO 和焦距，缺字段留空 |
 | `photo-poster-stylist` | P2 | draft | 0.1.1 | 按拍摄者描述把照片转译为极简几何 SVG 海报：受限色板、网格、出血，脚本校验 |
 | `photo-series-layout` | P2 | draft | 0.2.0 | 3–9 张照片排成一页成套作品：统一画幅与间距，顺序由人定，输出长图或 PDF |
 | `shoot-outing-review-card` | P2 | draft | 0.2.0 | 一场拍摄生成回顾卡：封面 + 焦距/光圈/快门习惯分布 + 时间线，不评价好坏 |
