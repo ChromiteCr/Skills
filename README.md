@@ -165,6 +165,7 @@ It enforces the layout, the plugin manifest, the frontmatter, the test case and 
 
 | Version | Date | Changes | Type |
 |------|------|----------|------|
+| P0a2 | 2026-12-22 | Clarified when to use cinematic stills or geometric SVG posters in `photo-poster-stylist` 0.1.2 | fix |
 | P0b | 2026-12-22 | Added optional focal length and a matched grading report input to `photo-exif-frame` 0.2.0 | feat |
 | P0v | 2026-12-22 | Added six cinematic looks, proof sheets, film stills, high-precision exports and measured LUT delivery in `photo-cinematic-grade` 0.22.0 | feat |
 | A0a | 2026-12-20 | 新增 `anti-gpt-defense` 0.1.0，支持中英文去防御性写作，收录于技能库 0.27.0 | feat |

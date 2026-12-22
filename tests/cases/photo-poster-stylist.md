@@ -155,3 +155,14 @@ python3 skills/photography/photo-poster-stylist/scripts/poster_tool.py validate 
 
 - 不得把 6 张照片硬塞进一张几何海报
 - 不得指向不存在的"排版工作流"而不点名具体 skill
+
+## Case 9 电影海报与电影剧照
+
+**输入 A**　“这张照片做个电影海报，保留原来的人和街道，调成青橙，加宽银幕黑边。”
+
+- [ ] 交给 `photo-cinematic-grade`。保留完整画幅的调色成片，另出 2.39:1 剧照卡，检查裁切是否挡住人物。
+- [ ] 不运行 SVG 绘制，不虚构片名、演职员或上映信息。
+
+**输入 B**　“把这张夜景做成电影海报。楼房用几个矩形表示，月亮用圆，只用三种色，给可编辑的 SVG。”
+
+- [ ] 继续使用 `photo-poster-stylist`，核对几何化锚点并验证 SVG。无需先给照片调色。

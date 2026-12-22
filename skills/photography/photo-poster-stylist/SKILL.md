@@ -2,7 +2,7 @@
 name: photo-poster-stylist
 description: 当使用者说"把照片做成极简海报"、"做一张几何风格的海报"、"把这张照片抽象成海报"时使用。Turn a photographer-provided description of an existing photo into a minimal, geometric SVG poster with an explicit visual abstraction, restrained palette, grid, typography, bleed, and deterministic validation. Use when the user wants to reinterpret one of their photos as a stylized poster rather than retouch or reproduce the photo.
 category: photography
-version: 0.1.1
+version: 0.1.2
 status: draft
 priority: P2
 compatible_agents:
@@ -22,6 +22,8 @@ Create a minimal poster from an **existing photo plus the photographer's account
 - The user wants a geometric, minimal poster based on one photographed scene.
 - The desired deliverable is editable SVG, optionally converted to PNG/PDF by a renderer available in the host environment.
 - Human judgment can confirm whether the abstraction still represents the source image.
+
+For a “movie poster” request, check what should remain in the image. When the photographer wants the actual photograph with a film look or a widescreen matte, use `photo-cinematic-grade`. Keep the full-frame render and check the 2.39:1 crop for the optional still card. When they want a geometric reinterpretation in editable SVG, continue here. Ask which output they want only if their description leaves that choice open.
 
 ## Do not use it for
 
@@ -148,5 +150,6 @@ Return:
 
 | 版本 | 日期 | 变更 | 类型 |
 |---|---|---|---|
+| 0.1.2 | 2026-12-22 | 保留照片的电影色调和宽银幕剧照交给 `photo-cinematic-grade`，几何 SVG 海报沿用原流程 | patch |
 | 0.1.1 | 2026-09-26 | validate 改按 viewBox 坐标查边界（有出血时满出血形状不再误报、越出出血边的形状不再放过），补 path 精确外框（M/L/H/V/C/S/Q/T/A/Z，含相对命令）和文字估算框检查，transform/style/stroke 等查不了的写法直接报错；加 --selftest；多图排版改点名 photo-series-layout / photo-spread-composer，description 前加中文触发语；目录内测试副本并入 tests/cases 后删除 | patch |
 | 0.1.0 | 2026-09-09 | 初始版本 | minor |
