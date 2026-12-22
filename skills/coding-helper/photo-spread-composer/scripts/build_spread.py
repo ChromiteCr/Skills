@@ -221,7 +221,7 @@ def encode(path: Path, target_mm: float, dpi: int, problems: list, colours: dict
     need_px = target_mm / MM_PER_INCH * dpi
     src_w, src_h = oriented_px(path)
     if src_w < need_px:
-        problems.append((path.name, src_w, need_px, target_mm))
+        problems.append((path, src_w, need_px, target_mm))
         return None
     try:
         img, meta = image_io.open_image(path)  # 已按 EXIF 方向转正，ICC 随图带着
@@ -233,7 +233,7 @@ def encode(path: Path, target_mm: float, dpi: int, problems: list, colours: dict
     buf = io.BytesIO()
     # 重新编码时不带原 EXIF：像素已经转正，再带 Orientation 标签浏览器会再转一次
     rgb.save(buf, "JPEG", quality=JPEG_QUALITY, optimize=True, icc_profile=icc)
-    colours.setdefault(note, set()).add(path.name)
+    colours.setdefault(note, set()).add(path.resolve())
     return base64.b64encode(buf.getvalue()).decode("ascii")
 
 
@@ -362,7 +362,8 @@ def build(plan_path: Path, out_arg) -> int:
 
     if problems:
         print("分辨率不足，没有生成文件。这几张按解出的尺寸排会糊：\n", file=sys.stderr)
-        for name, have, need, mm in problems:
+        for path, have, need, mm in problems:
+            name = (path.relative_to(base) if path.is_relative_to(base) else path).as_posix()
             print(f"  {name}: 有 {have}px，排到 {mm:.1f}mm 需要 {need:.0f}px，"
                   f"差 {need-have:.0f}px", file=sys.stderr)
         print("\n三条出路：把它排小一点（换到 item 更多的带）、"
@@ -551,6 +552,23 @@ def selftest() -> int:
         plan = write_plan("lowres.json", [band1], page={"dpi": 600})
         code, out, err = _run([plan, str(d / "lowres.html")])
         check("under-resolution stops the build and writes nothing", code == 1 and "分辨率不足" in err and not (d / "lowres.html").exists(), err.strip()[:120])
+
+        for folder, colour in (("day", "white"), ("night", "black")):
+            (d / folder).mkdir()
+            Image.new("RGB", (900, 600), colour).save(d / folder / "render.jpg")
+        shots = [{"type": "photo", "src": f"{f}/render.jpg"} for f in ("day", "night")]
+        graded = [{"caption": "Pair", "credit": "Photo test", "items": shots}]
+        plan = write_plan("graded.json", graded)
+        code, out, err = _run([plan])
+        html = (d / "graded.html").read_text(encoding="utf-8") if code == 0 else ""
+        pair = _decode_all(html)
+        check("count distinct same-name renders", code == 0 and "× 2" in out and len(pair) == 2, out or err)
+        check("same-name renders keep order without leaking paths", len(pair) == 2
+              and pair[0].getpixel((5, 5))[0] > 240 and pair[1].getpixel((5, 5))[0] < 15
+              and "render.jpg" not in html and "Photo test" in html)
+        code, out, err = _run([write_plan("small-pair.json", graded, page={"dpi": 600})])
+        check("identify both same-name resolution failures", code == 1 and "day/render.jpg" in err
+              and "night/render.jpg" in err and not (d / "small-pair.html").exists(), err[:200])
 
         plan = write_plan("typo.json", [band1], page={"gutter": 3, "dpi": 72})
         code, out, err = _run([plan])

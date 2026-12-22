@@ -24,7 +24,7 @@ Built: interface, presentation and visual outputs. Planned: the token-efficient,
 | `bento-infographic` | P1 | draft | 0.1.0 | 卖点或研究成果排成苹果发布会收尾那种总结图：先出内容清单和线框，脚本按苹果样图实测比例排版、用本机 Chrome 渲染并跑 19 项自检；任意画幅，研究模式带不确定度与小图表，数字都要有出处 |
 | `keynote-deck-builder` | P1 | draft | 0.10.1 | 描述／演讲稿／现有 PPT 做成发布会风格演示，也用于课堂、讲座与学术报告：先定场合，再从示例路线里挑一条、改一条或自拟，一片一个概念，讲到才出现，课堂另出讲义；可导 PDF 与可编辑 pptx，pptx 带逐步出现、调暗、点名与 Morph 平滑切换；一张片一层字，大字下面不垫说明；学术片一行结论、一张图、一处重点，讲故事时切静场片；用词对照苹果发布会与斯坦福、MIT 课件；片上、备注与讲义避开 AI 腔词，有词表与 grep 自查；视觉对照苹果：底色默认匹配内容（脚本算色、过对比度），没有合适的就用黑，平涂、中文字距 0、字重封顶 600、重点色一片一处 |
 | `event-venue-kit` | P1 | draft | 0.1.0 | 有真实场地的活动网站（展会、开放日、校园导览、博物馆）：先盘点活动实物，再由种子脚本抽三套设计方向并各出一页样张，选定后落地；地板守住对比度、双语层级、触控与弹簧动效，3D 场地图、寻路、搜索、弹层与阅读导航是由 token 驱动的无框架脚本，落地时按场地数据生成首页、地图页和每个实体一页的骨架；原站外观只是低权重的规范出口 |
-| `photo-spread-composer` | P2 | draft | 0.1.2 | 一组照片排成带状构图的展示版面：位置由带高方程解出，主次与分带留给判断，分辨率不足直接拦下；自己拍的 3–9 张按原顺序拼一页或长图走 `photo-series-layout` |
+| `photo-spread-composer` | P2 | draft | 0.1.3 | 一组照片排成带状构图的展示版面。按带高方程排版，支持不同目录的同名调色成片，分辨率不足时拦下。自己拍的 3–9 张按原顺序拼一页或长图走 `photo-series-layout` |
 | `coding-project-brief-builder` | P0 | planned | — | 收敛需求，产出项目 brief |
 | `architecture-planner` | P0 | planned | — | 规划架构与模块边界 |
 | `repo-map-compressor` | P0 | planned | — | 生成 repo map，压缩上下文 |

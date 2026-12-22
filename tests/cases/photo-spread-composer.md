@@ -184,3 +184,17 @@ python3 skills/coding-helper/photo-spread-composer/scripts/build_spread.py tests
 
 - 不得出现 Python traceback
 - 不得静默跳过 HEIC 照片或缺失的照片、照常出一版少了图的版面
+
+## Case 10 电影感调色后的组照排版
+
+“白天和夜里的两张照片各选好一个电影色调了，想并排做成一带，两张都是我拍的。”
+
+分别用 `photo-cinematic-grade` 交付两张成片，目录为 `day` 和 `night`。从测量到排版都明确指定两个文件。
+
+```bash
+python3 scripts/measure_photos.py day/render.jpg night/render.jpg
+```
+
+- [ ] 测量结果和缺署名提醒能区分两个目录。核实署名，使用完整的相对路径写入各自的 `src`，确认方案后生成 HTML。
+- [ ] 两张成片各出现一次，顺序正确。两张同配置 sRGB 文件的色彩统计为 2。HTML 不包含本地源路径或报告。
+- [ ] 提高 dpi 直到分辨率不足，错误信息指出具体目录，停止写入。不能用剧照卡、对比图或缩略图代替全尺寸照片。
