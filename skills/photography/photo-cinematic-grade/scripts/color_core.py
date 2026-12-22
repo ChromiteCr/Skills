@@ -909,7 +909,7 @@ def halation_linear_srgb(linear, *, threshold, sigma_fraction, truncate,
 GRAIN_ALGORITHM = "linear-srgb-pcg64-uniform-gaussian-multiply-v1"
 
 
-def grain_linear_srgb(linear, *, amount, sigma_fraction, truncate, strength, seed):
+def grain_linear_srgb(linear, *, amount, sigma_fraction, truncate, strength, seed, sample_offset=0):
     # Nonempty finite HxWx3 LINEAR sRGB in [0,1], with no implicit gamma/ICC step.
     # amount in [0,1] is the relative gain excursion bound BEFORE smoothing, NOT
     # final RMS, code steps or EV. strength in [0,1] scales that same excursion.
@@ -927,13 +927,15 @@ def grain_linear_srgb(linear, *, amount, sigma_fraction, truncate, strength, see
     # Source in range does NOT imply result<=1. Preserve/report overshoot and
     # require explicit downstream tone handling; never clip away the evidence.
     # Same values/shape/parameters/NumPy/OpenCV environment => same pixel bytes.
-    # Tiled or resized calls restart the stream/change sampling; no equivalence.
+    # For overlapping strips, skip preceding pixels in the same PCG64 stream.
     # No file I/O, global RNG/backend settings, dependency install or CLI adoption.
     rgb = np.ascontiguousarray(_triples(linear))
     if rgb.ndim != 3:
         raise ValueError("grain requires a nonempty HxWx3 image")
     if np.any((rgb < 0) | (rgb > 1)):
         raise ValueError("grain input must be linear sRGB in 0..1; handle gamut first")
+    if type(sample_offset) is not int or sample_offset < 0:
+        raise ValueError("sample_offset must be a nonnegative integer")
     amount = _scalar(amount, "amount")
     fraction = _scalar(sigma_fraction, "sigma_fraction")
     support = _scalar(truncate, "truncate")
@@ -965,6 +967,7 @@ def grain_linear_srgb(linear, *, amount, sigma_fraction, truncate, strength, see
             raise ValueError("OpenCV is required for grain; no dependency was installed") from None
         backend = cv2.__version__
         rng = np.random.Generator(np.random.PCG64(int(seed)))
+        rng.bit_generator.advance(sample_offset)
         noise = 2*rng.random(rgb.shape[:2])-1
         offsets = np.arange(-radius, radius+1, dtype=np.float64)
         # Tiny valid sigma makes analytic Gaussian tails zero; center stays one.
@@ -984,7 +987,7 @@ def grain_linear_srgb(linear, *, amount, sigma_fraction, truncate, strength, see
     qa = {
         "algorithm": GRAIN_ALGORITHM, "scope": "linear_grain_before_final_output_qa",
         "input_space": "linear-srgb-d65", "output_space": "linear-srgb-d65",
-        "amount": amount, "sigma_fraction": fraction, "truncate": support,
+        "amount": amount, "sample_offset": sample_offset, "sigma_fraction": fraction, "truncate": support,
         "strength": s, "seed": int(seed), "rng": "PCG64-uniform",
         "sigma_pixels": sigma, "kernel_radius_pixels": radius,
         "border": "reflect101", "blend": "multiplicative_monochrome_gain",

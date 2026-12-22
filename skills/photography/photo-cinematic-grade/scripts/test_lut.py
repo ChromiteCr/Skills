@@ -26,8 +26,7 @@ HERE = Path(__file__).resolve().parent
 
 class LutTests(unittest.TestCase):
     def setUp(self):
-        local = HERE.parents[3] / ".git"
-        self.temp = tempfile.TemporaryDirectory(dir=local if local.is_dir() else None)
+        self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         self.source = self.root / "synthetic-private-source.png"

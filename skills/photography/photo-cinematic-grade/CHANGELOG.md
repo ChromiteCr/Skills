@@ -1,5 +1,11 @@
 # Code changes
 
+## 0.22.0 (2026-12-22)
+
+Connected six original Oklab / OkLCh looks to the floating SDR reader and renderer. Added scene measurements, ranked suggestions without automatic selection, local skin-color key estimation, a common contact sheet, film stills, high-quality JPEG, true RGB16 output, full-resolution comparison and the `deliver` bundle. Verified the written 33³ cube against every source pixel before spatial effects. Preserved the three original integer looks and their CLI defaults. `analyze` now also requires NumPy and OpenCV.
+
+Added end-to-end tests, measured four public samples, and moved three test fixture directories out of Git metadata. See `references/look-library.md` for the measured limits and the scope of manual review. Earlier claims about pending work below describe the release that made them.
+
 ## 0.21.0 (2026-10-21)
 
 Completed the resumed precision-preserving input increment for audit 3.3. The standalone load_float_image API reads one immutable source snapshot and returns normalized display-referred encoded sRGB float64 with provenance. Noninterlaced opaque RGB16 PNG retains all sample bits through PNG filters and EXIF orientation. Existing RGB8/L8 JPEG/PNG decoding is shared without changing the legacy load_image or CLI contracts.
@@ -87,3 +93,22 @@ Added stage-scoped pixel-count QA to the existing render, candidates and compare
 The independent linear-sRGB gamut mapper remains separate. The new counters exclude source ICC losses, output-detail recovery and visual acceptance. All added fixtures and stress recipes are SYNTHETIC mathematical tests, not photographs or user-confirmed creative settings. No historical prototype was recovered.
 
 SKILL.md has only a mechanical version update. A Skill Workshop proposal is still needed to describe the additive QA fields in the reusable skill documentation; no workflow text was applied in this run. Existing pre-0.15.0 history remains in SKILL.md.
+
+## 0.1.0–0.14.0
+
+| 版本 | 日期 | 变更 | 类型 |
+|---|---|---|---|
+| 0.14.0 | 2026-10-16 | 新增显式种子线性光单色颗粒、短边高斯相关、增益与超范围阶段 QA；25 项合成测试，旧 CLI 和真实照片未接管或验收 | minor |
+| 0.13.0 | 2026-10-16 | 新增显式参数线性光有色边缘光晕、短边高斯正余量与阶段 QA；23 项合成测试，原 CLI 与真实效果仍待集成验收 | minor |
+| 0.12.0 | 2026-10-14 | 新增显式参数线性光高光 bloom、短边高斯扩散、超范围保留与统计；23 项合成测试，原 CLI 与真实效果仍待集成验收 | minor |
+| 0.11.0 | 2026-10-14 | 新增显式布尔选区 OkLCh 肤色保护，按计划 6°/1.15 倍限幅、保持调后亮度及选区外像素；21 项合成测试，自动选区与成片验收待完成 | minor |
+| 0.10.0 | 2026-10-13 | 新增保持线性相对亮度的 sRGB 色域映射、逐像素占比与 >10% 警告、21 项合成测试；修复非连续图像写回，CLI 与真实效果待集成验收 | minor |
+| 0.9.0 | 2026-10-13 | 新增编码 sRGB 三角抖动与最终 RGB8 量化、显式幅度/种子、20 项合成测试；CLI 未切换，真实断层与六风格待验收 | minor |
+| 0.8.0 | 2026-10-13 | 新增 OkLCh 减法密度，显式正负密度与强度、端点/中性保持、20 项合成测试及微小负密度舍入修复；CLI 与配方未切换，真实效果待验收 | minor |
+| 0.7.0 | 2026-10-12 | 新增 Oklab 分离色调，暗部/亮部独立色相与色度增量、端点平滑包络、20 项合成测试；CLI 与配方未切换，真实效果待验收 | minor |
+| 0.6.0 | 2026-10-10 | 新增 OkLCh 环形分色相调色，显式窗口/转角/色度/强度、21 项合成测试；保持既有 CLI，真实效果与六风格待验收 | minor |
+| 0.5.0 | 2026-10-10 | 新增高光色度滚降浮点阶段，显式起点/强度、保持亮度与色相、16 项合成测试；CLI 与配方未切换，真实效果待验收 | minor |
+| 0.4.0 | 2026-10-09 | 新增 float64 sRGB/Oklab/OkLCh 内核及端点固定亮度曲线，新增 22 项数学测试；未接管 CLI、未复现历史原型或完成六风格视觉验收 | minor |
+| 0.3.0 | 2026-10-08 | 新增 compare：显式配方/强度、原尺寸左右像素对账、单幅 QA 计数、隐私与失败保护；新增 13 项合成测试；核心六风格管线及真实效果仍未验收 | minor |
+| 0.2.0 | 2026-10-07 | 新增 candidates 固定三选小样：一次颜色归一、确定性限边缩放、逐图配方/散列/QA、整组新目录保护及隐私/失败测试；card/compare/lut 仍待实现 | minor |
+| 0.1.0 | 2026-10-07 | 首个独立增量：确定性 render、三份基础配方、安全 I/O、技术 EXIF 白名单边车与数值 QA；小样/card/compare/lut 待后续 | minor |

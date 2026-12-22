@@ -54,8 +54,7 @@ def decode_rgb16(blob):
 
 class Png16Tests(unittest.TestCase):
     def setUp(self):
-        local = HERE.parents[3] / ".git"
-        self.temp = tempfile.TemporaryDirectory(prefix="synthetic-png16-", dir=local if local.is_dir() else HERE)
+        self.temp = tempfile.TemporaryDirectory(prefix="synthetic-png16-")
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         self.source = self.root / "SYNTHETIC_PRIVATE_SOURCE.png"

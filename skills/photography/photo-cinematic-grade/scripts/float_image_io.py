@@ -217,6 +217,8 @@ def load_float_image(source, *, assume_srgb=False):
     # Read/hash/decode one immutable snapshot. Legacy RGB8 decoding is reused
     # without changing load_image behavior or the existing integer CLI contract.
     blob = image_io._read_source(source)
+    if blob[4:8] == b"ftyp" and blob[8:12] in (b"heic", b"heix", b"mif1", b"hevc", b"msf1"):
+        raise InputError("HEIC/HEIF requires a new color-managed SDR JPEG or PNG export; keep the original")
     is16 = blob.startswith(SIGNATURE) and len(blob) > 24 and blob[24] == 16
     if not is16:
         loaded = image_io._load_image_blob(blob, assume_srgb=assume_srgb)

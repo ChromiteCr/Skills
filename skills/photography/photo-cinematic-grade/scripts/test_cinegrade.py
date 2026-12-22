@@ -1016,6 +1016,9 @@ def run_tests(group='all'):
     if group != "io":
         from test_float_image_io import FloatInputTests
         suite.addTests(unittest.defaultTestLoader.loadTestsFromTestCase(FloatInputTests))
+    if group != "io":
+        from test_cinematic import CinematicTests
+        suite.addTests(unittest.defaultTestLoader.loadTestsFromTestCase(CinematicTests))
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     return 0 if result.wasSuccessful() else 1
 
