@@ -19,6 +19,7 @@ HEIC 要装 pillow-heif 才读得了；没装时逐张给出 sips 转换命令�
 import argparse
 import contextlib
 import io
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -117,6 +118,24 @@ def collect(paths) -> tuple:
     return files, missing
 
 
+def display_names(files):
+    """Show just enough of the containing directories to tell same-name renders apart."""
+    groups = {}
+    for path in files:
+        groups.setdefault(path.name, set()).add(path)
+    labels = {}
+    for name, group in groups.items():
+        if len(group) == 1:
+            labels[next(iter(group))] = name
+            continue
+        try:
+            common = Path(os.path.commonpath([p.absolute().parent for p in group]))
+            labels.update((p, p.absolute().relative_to(common).as_posix()) for p in group)
+        except ValueError:  # Multiple drives on Windows
+            labels.update((p, p.as_posix()) for p in group)
+    return labels
+
+
 def main(argv=None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -140,30 +159,32 @@ def main(argv=None) -> int:
     print("-" * 86)
 
     rows, no_credit, too_small, unreadable = [], [], [], []
+    labels = display_names(files)
     for f in files:
+        name = labels[f]
         try:
             w, h = image_io.oriented_size(f)
         except image_io.ImageIOError as e:
             if is_heif(f, e):
                 unreadable.append(heic_hint(f))
-                print(f"{f.name:<34}  读不出：HEIC，要先转成 JPEG（命令见下）")
+                print(f"{name:<34}  读不出：HEIC，要先转成 JPEG（命令见下）")
             else:
-                unreadable.append(f"{f.name}：{e}")
-                print(f"{f.name:<34}  读不出：{e}")
+                unreadable.append(f"{name}：{e}")
+                print(f"{name:<34}  读不出：{e}")
             continue
         if not w or not h:
-            unreadable.append(f"{f.name}：尺寸为 0")
-            print(f"{f.name:<34}  读不出：尺寸为 0")
+            unreadable.append(f"{name}：尺寸为 0")
+            print(f"{name:<34}  读不出：尺寸为 0")
             continue
         cred = credit_of(f)
         a = w / h
         orient = "横" if a > 1.15 else ("竖" if a < 0.87 else "方")
         if w < need_px:
-            too_small.append((f.name, w, need_px))
+            too_small.append((name, w, need_px))
         if not cred:
-            no_credit.append(f.name)
-        rows.append((f.name, w, h, a))
-        print(f"{f.name:<34}{w:>6}×{h:<6}{a:>8.3f}  {orient:<6}{cred or '—'}")
+            no_credit.append(name)
+        rows.append((name, w, h, a))
+        print(f"{name:<34} {w:>6}×{h:<6}{a:>8.3f}  {orient:<6}{cred or '—'}")
 
     print()
     if rows:
@@ -248,6 +269,15 @@ def selftest() -> int:
 
         code, out, err = _run([str(d / "nope.jpg")])
         check("missing file reported, exit 1", code == 1 and "找不到" in err and "Traceback" not in err, err.strip())
+
+        # Cinematic renders have the same basename in separate output directories.
+        for folder, width in (("day", 800), ("night", 120)):
+            (d / folder).mkdir()
+            Image.new("RGB", (width, 500)).save(d / folder / "render.jpg")
+        code, out, err = _run([str(d / f / "render.jpg") for f in ("day", "night")])
+        check("same-name shots: distinct measurements and credit reminders", code == 0
+              and "day/render.jpg、night/render.jpg" in out and str(d) not in out, err or out[:400])
+        check("identify the small render", "night/render.jpg: 120px" in out, out[-300:])
 
     width = max(len(name) for name, _, _ in results)
     failed = 0

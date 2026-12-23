@@ -22,6 +22,7 @@ file's last edit or export time and is never shown as the capture time.
 Usage:
   python3 render_exif_frame.py INPUT --inspect
   python3 render_exif_frame.py INPUT --output framed.png [options]
+  python3 render_exif_frame.py render.jpg --grade-report report.json --output framed.png
   python3 render_exif_frame.py --selftest
 
 Exit codes: 0 success, 2 error (nothing written), 1 self-test failure.
@@ -44,7 +45,7 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import image_io  # noqa: E402  (shared copy; also checks that Pillow is installed)
 
-from PIL import Image, ImageCms, ImageColor, ImageDraw, ImageFont  # noqa: E402
+from PIL import Image, ImageColor, ImageDraw, ImageFont  # noqa: E402
 
 FIELD_LABELS = {
     "aperture": "APERTURE",
@@ -55,6 +56,8 @@ FIELD_LABELS = {
     "camera": "CAMERA",
 }
 DEFAULT_FIELDS = list(FIELD_LABELS)
+FIELD_LABELS["focal"] = "FOCAL LENGTH"
+GRADE_FIELDS = ["aperture", "shutter", "iso", "focal"]
 
 VALUE_BAND_RATIO = 0.19  # value text height target, as a share of the band height
 LABEL_RATIO = 0.12 / 0.19  # labels are smaller than values
@@ -72,10 +75,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("input", type=Path, nargs="?", help="source image")
     parser.add_argument("--output", type=Path, help="new framed image (.png, .jpg, .tif or .webp); must not exist yet")
     parser.add_argument("--inspect", action="store_true", help="print metadata JSON only")
+    parser.add_argument("--grade-report", type=Path, help="photo-cinematic-grade report.json for this 8-bit render")
     parser.add_argument(
         "--fields",
-        default=",".join(DEFAULT_FIELDS),
-        help="comma-separated fields: " + ",".join(DEFAULT_FIELDS),
+        help="comma-separated fields: " + ",".join(FIELD_LABELS) + " (grade default: " + ",".join(GRADE_FIELDS) + ")",
     )
     parser.add_argument("--band-color", default="#F3F0E8", help="band colour, sRGB (default #F3F0E8)")
     parser.add_argument("--text-color", default="#171717", help="text colour, sRGB (default #171717)")
@@ -101,6 +104,49 @@ def parse_fields(raw: str) -> list[str]:
 # ---------------------------------------------------------------- metadata
 
 
+def _sha(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def grade_settings(source: Path, receipt: Path) -> dict[str, Any]:
+    """Bind a trusted local report to the render by content. Never follow paths from JSON."""
+    if not receipt.is_file() or receipt.stat().st_size > 1024 * 1024:
+        raise ValueError("--grade-report must name a JSON file of at most 1 MiB")
+    try:
+        data = json.loads(receipt.read_text(encoding="utf-8"))
+    except (ValueError, RecursionError):
+        raise ValueError("invalid JSON in --grade-report") from None
+    if not (isinstance(data, dict) and data.get("schema") == "photo-cinematic-grade/1"
+            and data.get("command") in ("render", "deliver") and data.get("status") == "complete"
+            and isinstance(data.get("outputs"), list) and isinstance(data.get("input"), dict)
+            and isinstance(data["input"].get("technical_exif"), dict)):
+        raise ValueError("--grade-report requires a completed cinematic render or deliver report")
+    digest = _sha(source)
+    with source.open("rb") as stream:
+        header = stream.read(25)
+    png = header.startswith(b"\x89PNG\r\n\x1a\n")
+    name = "render.png" if png else "render.jpg"
+    matches = [item for item in data["outputs"] if isinstance(item, dict)
+               and item.get("file") == name and item.get("sha256") == digest]
+    if len(matches) != 1 or not (png or header.startswith(b"\xff\xd8")):
+        raise ValueError("--grade-report does not match this full-size render's SHA-256")
+    if matches[0].get("bit_depth") != 8 or (png and header[24:25] != b"\x08"):
+        raise ValueError("--grade-report needs the 8-bit render.jpg or RGB8 render.png to avoid losing precision")
+    # No timestamp, device, free-form strings or path fields from a sidecar.
+    result = {"exposure_bias_ev": None, "captured_at": None, "file_modified_at": None, "camera": None}
+    for key in ("exposure_seconds", "f_number", "iso", "focal_length_mm"):
+        value = data["input"]["technical_exif"].get(key)
+        # EXIF RATIONAL uses a 32-bit denominator. The grading writer caps numbers at 1e6.
+        if value is not None and (type(value) not in (int, float) or not 1 / (2**32 - 1) <= value <= 1_000_000):
+            raise ValueError(f"invalid numeric {key} in --grade-report")
+        result["exposure_time_s" if key == "exposure_seconds" else key] = value
+    return result
+
+
 def display_metadata(exif: dict[str, Any]) -> dict[str, str]:
     iso = exif["iso"]
     return {
@@ -110,6 +156,7 @@ def display_metadata(exif: dict[str, Any]) -> dict[str, str]:
         "iso": (f"{iso:g}" if isinstance(iso, float) else str(iso)) if iso is not None else "",
         "captured": exif["captured_at"] or "",  # DateTimeOriginal only
         "camera": exif["camera"] or "",
+        "focal": image_io.format_focal(exif["focal_length_mm"]) or "",
     }
 
 
@@ -125,10 +172,26 @@ def metadata_warnings(exif: dict[str, Any], metadata: dict[str, str], fields: li
     return warnings
 
 
-def report(size: tuple[int, int], metadata: dict[str, str], fields: list[str], color_space: str) -> dict[str, Any]:
+def report(args: argparse.Namespace, size: tuple[int, int], fields: list[str], color_space: str) -> dict[str, Any]:
+    if args.grade_report:
+        exif = grade_settings(args.input, args.grade_report)
+        metadata = display_metadata(exif)
+        warnings = ["Shooting settings are from the matching local grade report. EXIF is not copied."]
+        if not any(metadata.values()):
+            warnings.append("The grade report contains no shooting settings. Every field is blank.")
+    else:
+        exif = image_io.read_exif(args.input)
+        metadata = display_metadata(exif)
+        if "focal" not in fields:
+            metadata.pop("focal")
+        warnings = metadata_warnings(exif, metadata, fields)
+        if not args.inspect:
+            warnings.insert(0, EXIF_NOT_COPIED)
     return {
         "oriented_source_dimensions": [size[0], size[1]],
+        "metadata_source": "grade_report" if args.grade_report else "embedded_exif",
         "metadata": metadata,
+        "warnings": warnings,
         "selected_fields": fields,
         "blank_fields": [field for field in fields if not metadata[field]],
         "color_space": color_space,
@@ -254,9 +317,8 @@ def render(args: argparse.Namespace, fields: list[str]) -> dict[str, Any]:
     text_srgb = parse_color(args.text_color, "--text-color")
 
     image, meta = image_io.open_image(source)  # upright, ICC kept
-    exif = image_io.read_exif(source)
-    metadata = display_metadata(exif)
-    warnings = [EXIF_NOT_COPIED] + metadata_warnings(exif, metadata, fields)
+    result = report(args, image.size, fields, meta["color_space"])
+    metadata, warnings = result["metadata"], result["warnings"]
 
     # colour: keep an RGB profile as-is; convert CMYK/grey profiles to sRGB; untagged stays sRGB
     icc = meta["icc_profile"]
@@ -320,7 +382,6 @@ def render(args: argparse.Namespace, fields: list[str]) -> dict[str, Any]:
     output.parent.mkdir(parents=True, exist_ok=True)
     image_io.save_image(canvas, output, icc_profile=out_icc, inputs=[source], overwrite=False)
 
-    result = report(photo.size, metadata, fields, meta["color_space"])
     result.update(
         {
             "output": str(output),
@@ -335,7 +396,6 @@ def render(args: argparse.Namespace, fields: list[str]) -> dict[str, Any]:
             "font_size_px": {"label": label_size, "value": value_px},
             "min_readable_value_px": min_px,
             "source_exif_copied": False,
-            "warnings": warnings,
         }
     )
     return result
@@ -343,13 +403,9 @@ def render(args: argparse.Namespace, fields: list[str]) -> dict[str, Any]:
 
 def inspect(args: argparse.Namespace, fields: list[str]) -> dict[str, Any]:
     size = image_io.oriented_size(args.input)
-    exif = image_io.read_exif(args.input)
     with Image.open(args.input) as opened:
         icc = opened.info.get("icc_profile") or None
-    metadata = display_metadata(exif)
-    result = report(size, metadata, fields, image_io.profile_name(icc))
-    result["warnings"] = metadata_warnings(exif, metadata, fields)
-    return result
+    return report(args, size, fields, image_io.profile_name(icc))
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -359,7 +415,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.input is None:
             raise ValueError("an input image is required (or --selftest)")
-        fields = parse_fields(args.fields)
+        defaults = GRADE_FIELDS if args.grade_report else DEFAULT_FIELDS
+        fields = parse_fields(args.fields) if args.fields is not None else defaults
         if not args.input.is_file():
             raise ValueError(f"input does not exist: {args.input}")
         result = inspect(args, fields) if args.inspect else render(args, fields)
@@ -392,10 +449,6 @@ def _ink_rows(path: Path, top: int, threshold: int = 110) -> int:
     with Image.open(path) as im:
         band = im.convert("L").crop((0, top, im.width, im.height))
     return sum(1 for y in range(band.height) if band.crop((0, y, band.width, y + 1)).getextrema()[0] < threshold)
-
-
-def _sha(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def selftest() -> int:
@@ -566,6 +619,50 @@ def selftest() -> int:
         # 14. usage errors
         code, _, err = _run([str(d / "camera.jpg"), "--inspect", "--fields", "aperture,gps"])
         check("unknown field -> exit 2", code == 2 and "unknown field" in err, err.strip())
+
+        # 15. The photo can be renamed. Only the matching full-size render's receipt is usable.
+        graded, receipt = d / "renamed.jpg", d / "report.json"
+        Image.new("RGB", (1200, 800), (120, 80, 70)).save(graded)
+        settings = {"exposure_seconds": 0.005, "f_number": 2.8, "iso": 400.0, "focal_length_mm": 35,
+                    "camera": "PRIVATE", "captured_at": "PRIVATE", "gps": "PRIVATE"}
+        entry = {"file": "render.jpg", "bit_depth": 8, "sha256": _sha(graded)}
+        grade = {"schema": "photo-cinematic-grade/1", "command": "deliver", "status": "complete",
+                 "input": {"technical_exif": settings}, "outputs": [entry]}
+        receipt.write_text(json.dumps(grade), encoding="utf-8")
+        argv = [str(graded), "--grade-report", str(receipt)]
+        code, data, err = _run([str(graded), "--inspect"])
+        check("no sidecar discovery or change to defaults", code == 0 and data["blank_fields"] == DEFAULT_FIELDS, err)
+        code, data, err = _run(argv + ["--inspect"])
+        md = data.get("metadata", {})
+        check("grade report: technical settings only", code == 0 and data["metadata_source"] == "grade_report"
+              and data["selected_fields"] == ["aperture", "shutter", "iso", "focal"]
+              and [md[f] for f in data["selected_fields"]] == ["f/2.8", "1/200 s", "400", "35 mm"]
+              and "PRIVATE" not in json.dumps(data), err or str(md))
+        framed = d / "band.png"
+        code, data, err = _run(argv + ["--fields", "iso,captured,camera", "--output", str(framed)])
+        check("grade report: blank private fields and no EXIF copy", code == 0 and data["metadata"] == md
+              and data["blank_fields"] == ["captured", "camera"] and data["metadata_source"] == "grade_report"
+              and not Image.open(framed).getexif() and _ink_rows(framed, 800) > 0, err)
+        rejected = d / "rejected.png"
+        for name, obj, key, bad in [
+            ("unrelated image", entry, "sha256", "0" * 64), ("comparison", entry, "file", "compare.png"),
+            ("RGB16", entry, "bit_depth", 16), ("failed QA", grade, "status", "qa_failed"),
+            ("unrecognised schema", grade, "schema", "other/1"), ("invalid command", grade, "command", "card"),
+            ("malformed outputs", grade, "outputs", None), ("text in ISO", settings, "iso", "400"),
+            ("boolean ISO", settings, "iso", True), ("zero f-stop", settings, "f_number", 0),
+            ("unsafe exposure", settings, "exposure_seconds", 1e-320), ("infinite ISO", settings, "iso", float("inf")),
+        ]:
+            old, obj[key] = obj[key], bad
+            receipt.write_text(json.dumps(grade), encoding="utf-8")
+            code, _, err = _run(argv + ["--output", str(rejected)])
+            check(f"reject grade report: {name}", code == 2 and "error:" in err and "report" in err
+                  and "unrecognized arguments" not in err and not rejected.exists(), err)
+            obj[key] = old
+        grade.update(command="render", input={"technical_exif": {}})
+        receipt.write_text(json.dumps(grade), encoding="utf-8")
+        code, data, err = _run(argv + ["--inspect"])
+        check("grade report with missing values: leave blank and warn", code == 0
+              and data["blank_fields"] == data["selected_fields"] and any("blank" in w for w in data["warnings"]), err)
 
     width = max(len(name) for name, _, _ in results)
     failed = 0

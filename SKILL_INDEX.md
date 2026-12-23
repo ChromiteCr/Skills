@@ -24,7 +24,7 @@ Built: interface, presentation and visual outputs. Planned: the token-efficient,
 | `bento-infographic` | P1 | draft | 0.1.0 | 卖点或研究成果排成苹果发布会收尾那种总结图：先出内容清单和线框，脚本按苹果样图实测比例排版、用本机 Chrome 渲染并跑 19 项自检；任意画幅，研究模式带不确定度与小图表，数字都要有出处 |
 | `keynote-deck-builder` | P1 | draft | 0.10.1 | 描述／演讲稿／现有 PPT 做成发布会风格演示，也用于课堂、讲座与学术报告：先定场合，再从示例路线里挑一条、改一条或自拟，一片一个概念，讲到才出现，课堂另出讲义；可导 PDF 与可编辑 pptx，pptx 带逐步出现、调暗、点名与 Morph 平滑切换；一张片一层字，大字下面不垫说明；学术片一行结论、一张图、一处重点，讲故事时切静场片；用词对照苹果发布会与斯坦福、MIT 课件；片上、备注与讲义避开 AI 腔词，有词表与 grep 自查；视觉对照苹果：底色默认匹配内容（脚本算色、过对比度），没有合适的就用黑，平涂、中文字距 0、字重封顶 600、重点色一片一处 |
 | `event-venue-kit` | P1 | draft | 0.1.0 | 有真实场地的活动网站（展会、开放日、校园导览、博物馆）：先盘点活动实物，再由种子脚本抽三套设计方向并各出一页样张，选定后落地；地板守住对比度、双语层级、触控与弹簧动效，3D 场地图、寻路、搜索、弹层与阅读导航是由 token 驱动的无框架脚本，落地时按场地数据生成首页、地图页和每个实体一页的骨架；原站外观只是低权重的规范出口 |
-| `photo-spread-composer` | P2 | draft | 0.1.2 | 一组照片排成带状构图的展示版面：位置由带高方程解出，主次与分带留给判断，分辨率不足直接拦下；自己拍的 3–9 张按原顺序拼一页或长图走 `photo-series-layout` |
+| `photo-spread-composer` | P2 | draft | 0.1.3 | 一组照片排成带状构图的展示版面。按带高方程排版，支持不同目录的同名调色成片，分辨率不足时拦下。自己拍的 3–9 张按原顺序拼一页或长图走 `photo-series-layout` |
 | `coding-project-brief-builder` | P0 | planned | — | 收敛需求，产出项目 brief |
 | `architecture-planner` | P0 | planned | — | 规划架构与模块边界 |
 | `repo-map-compressor` | P0 | planned | — | 生成 repo map，压缩上下文 |
@@ -215,10 +215,10 @@ Ask for a Chinese style by name, or request a pass on defensive wording in Chine
 | Skill | 优先级 | 状态 | 版本 | 用途 |
 |---|---|---|---|---|
 | `lenticular-card` | P2 | draft | 0.1.0 | 一组照片做成光栅卡：翻转、动画、缩放、变形、立体；按打印机原生分辨率逐像素交错出 PNG/TIFF，带裁切线与对位条，附节距测试页、每个角度的预览动图和打印贴合步骤；另出屏幕查看页，纵向、横向滑条与拖动展示 2D/3D 效果，手机读陀螺仪两个轴；不猜线数，不出 JPEG |
-| `photo-cinematic-grade` | P2 | draft | 0.21.0 | 确定性 SDR sRGB render、三选候选 candidates 与原尺寸前后对比 compare；独立浮点 sRGB/Oklab/OkLCh、亮度曲线、高光色度滚降、环形分色相调色、分离色调、减法密度、色域映射/占比、抖动量化、显式选区肤色限幅、线性光高光 bloom 、有色边缘光晕与显式种子单色颗粒，自动选区与 CLI 集成待完成；card/lut、计划六风格管线及真实效果待验收 |
+| `photo-cinematic-grade` | P2 | draft | 0.22.0 | 六种电影感配方，按画面建议 2–3 个方向并排出小样。选定后导出全尺寸 JPEG、可选 RGB16 PNG、2.39:1 剧照卡、前后对比与实测回读的 33³ LUT，附肤色候选区、高光、色域和量化检查。保留原来的三个整数配方 |
 | `photo-caption-writer` | P2 | draft | 0.1.1 | 基于拍摄者确认的事实与 EXIF 写图注或作品阐述，不从画面脑补情绪与意图 |
-| `photo-exif-frame` | P2 | draft | 0.1.1 | 照片下方加信息带：光圈、快门、曝光补偿、ISO、时间、设备；缺字段留空不编造 |
-| `photo-poster-stylist` | P2 | draft | 0.1.1 | 按拍摄者描述把照片转译为极简几何 SVG 海报：受限色板、网格、出血，脚本校验 |
+| `photo-exif-frame` | P2 | draft | 0.2.0 | 照片下方加拍摄参数信息带。可从匹配的电影感调色报告读取光圈、快门、ISO 和焦距，缺字段留空 |
+| `photo-poster-stylist` | P2 | draft | 0.1.2 | 按拍摄者描述把照片转译为极简几何 SVG 海报，脚本校验色板、元素数量与边界。保留照片的电影剧照走 `photo-cinematic-grade` |
 | `photo-series-layout` | P2 | draft | 0.2.0 | 3–9 张照片排成一页成套作品：统一画幅与间距，顺序由人定，输出长图或 PDF |
 | `shoot-outing-review-card` | P2 | draft | 0.2.0 | 一场拍摄生成回顾卡：封面 + 焦距/光圈/快门习惯分布 + 时间线，不评价好坏 |
 

@@ -12,7 +12,6 @@ from PIL import Image
 
 from image_io import InputError, load_image
 
-ANALYSIS_VERSION = "0.20.0"
 HUE_SECTORS = ("red_to_yellow", "yellow_to_green", "green_to_cyan",
                "cyan_to_blue", "blue_to_magenta", "magenta_to_red")
 
@@ -95,30 +94,38 @@ def measure_pixels(image):
             "HSV sectors describe encoded RGB; they are not OkLCh hue bands or perceptual color names",
             "all non-gray pixels count equally, including one-code chroma and encoding noise",
             "global channel imbalance is not proof of a color cast; balanced means do not prove neutral lighting",
-            "no gray-world assumption, neutral-patch detection, skin detection or automatic correction",
+            "HSV measurements alone do not identify skin or perform automatic correction",
             "measurements follow ICC conversion and 8-bit decoding; source gamut loss is not measured",
         ],
     }
 
 
-def analyze(source, *, assume_srgb=False):
-    # Existing loader hashes and decodes the same immutable in-memory snapshot,
-    # applies EXIF/ICC, rejects unsafe formats and allowlists technical metadata.
-    loaded = load_image(source, assume_srgb=assume_srgb)
+def analyze_pixels(rgb, provenance):
+    """Measure a single normalized float snapshot, retaining legacy HSV fields."""
+    import cinematic as film
+    from cinematic_qa import quantize
+
+    scene, recommendations, warnings = film.inspect_scene(rgb, film.skin_key(rgb))
+    # Retain the original full-raster HSV contract. Only this descriptive
+    # section uses RGB8. Scene, grading and LUT paths retain RGB16 precision.
+    measurements = measure_pixels(Image.fromarray(quantize(rgb, 8)))
     return {
-        "schema": "cinegrade-analysis/1", "analysis_version": ANALYSIS_VERSION,
-        "status": "complete", "command": "analyze", "input": loaded.provenance,
-        "measurements": measure_pixels(loaded.image),
-        "selection": {"automatic_selection": False, "selected_look": None,
-                      "ranked_looks": None},
-        "pending": ["brightness_key_and_dynamic_range", "clipping_diagnosis",
-                    "skin_fraction", "scene_dependent_six_look_recommendations"],
-        "warnings": loaded.provenance["warnings"],
-        "limitations": [
-            "read-only partial analysis; existing candidates and rendering are unchanged",
-            "no exposure, white-balance, skin-tone, aesthetic or real-photo acceptance verdict",
-            "six planned looks and full floating CLI integration remain pending",
-            "historical prototype 0.4.1 was not recovered or reproduced",
-            "report contains content hashes and allowlisted technical metadata; share deliberately",
-        ],
+        "schema": "cinegrade-analysis/1", "analysis_version": film.VERSION,
+        "status": "complete", "command": "analyze", "input": provenance,
+        "measurements": measurements, "scene": scene, "recommendations": recommendations,
+        "selection": {"automatic_selection": False, "selected_look": None, "ranked_looks": None},
+        "warnings": provenance["warnings"] + warnings,
+        "pending": [] if scene["skin_candidate_fraction"] else ["skin_fraction"],
+        "limitations": ["skin_candidate_fraction measures matching colors, not true skin area",
+                        "HSV measurements use an RGB8 projection; scene statistics use the floating input",
+                        "global channel offsets do not identify a white balance correction",
+                        "lost detail cannot be restored; inspect focus, highlights and shadows"],
     }
+
+
+def analyze(source, *, assume_srgb=False):
+    """Compatibility API for callers supplying RGB8/L8 sources."""
+    import numpy as np
+
+    loaded = load_image(source, assume_srgb=assume_srgb)
+    return analyze_pixels(np.asarray(loaded.image) / 255, loaded.provenance)

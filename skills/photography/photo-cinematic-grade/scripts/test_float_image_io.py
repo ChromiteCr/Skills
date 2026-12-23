@@ -66,8 +66,7 @@ def fixture(samples, filters=(0,), before=(), after=(), header=None, raw=None):
 
 class FloatInputTests(unittest.TestCase):
     def setUp(self):
-        local = HERE.parents[3] / ".git"
-        temp = tempfile.TemporaryDirectory(prefix="synthetic-input16-", dir=local if local.is_dir() else HERE)
+        temp = tempfile.TemporaryDirectory(prefix="synthetic-input16-")
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
         self.source = self.root / "SYNTHETIC_PRIVATE_SOURCE.png"

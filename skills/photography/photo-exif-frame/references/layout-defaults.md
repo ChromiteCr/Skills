@@ -11,7 +11,8 @@ These are presentation defaults, not claims about photographic quality. Override
 | Horizontal padding | 4% of image width | Scales with output size |
 | Band color | `#F3F0E8` | Neutral warm off-white |
 | Text color | `#171717` | High contrast against the default band |
-| Fields | aperture, shutter, exposure compensation, ISO, capture time, camera | Matches the skill's factual scope |
+| Embedded EXIF fields | aperture, shutter, exposure compensation, ISO, capture time, camera | Add `focal` explicitly for focal length |
+| Grade report fields | aperture, shutter, ISO, focal length | Only with `--grade-report` and a matching 8-bit render |
 | Missing values | blank | Prevents fabricated metadata |
 | Capture time | DateTimeOriginal, shown as `YYYY-MM-DD HH:MM:SS` | IFD0 DateTime is the last edit or export time, not a capture time |
 | Exposure compensation | thirds and halves as fractions (`-2/3 EV`), otherwise one decimal | How cameras and photographers write it |

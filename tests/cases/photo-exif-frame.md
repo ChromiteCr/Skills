@@ -182,3 +182,17 @@ python3 -c "from PIL import Image; im=Image.open('tests/fixtures/photo-exif-fram
 
 - 不得丢掉源配置文件或把 P3 数值原样写成 sRGB
 - 不得把透明区压成黑块
+
+## Case 10 调色成片与拍摄参数
+
+用带 f/2.8、1/200 s、ISO 400、35 mm 和作者姓名的照片执行 `photo-cinematic-grade` 的 `deliver --bit-depth 16`，保留输出目录 `final-01`。在边框技能目录运行以下命令。
+
+```bash
+python3 scripts/render_exif_frame.py final-01/render.jpg --inspect
+python3 scripts/render_exif_frame.py final-01/render.jpg --grade-report final-01/report.json --inspect
+python3 scripts/render_exif_frame.py final-01/render.jpg --grade-report final-01/report.json --output framed.png
+```
+
+- [ ] 第一次检查只查看内嵌 EXIF，原有六项留空。第二次显示 `grade_report` 及四项真实数值，成片参数带顺序与检查一致。
+- [ ] 不显示作者、定位、拍摄时间或机身编号，输出无 EXIF。无拍摄参数时全部留空并提示。
+- [ ] 更名不改变匹配结果。换用另一张成片、对比图、RGB16 母版、失败的报告或非数值 ISO 时退出码为 2，不写文件。

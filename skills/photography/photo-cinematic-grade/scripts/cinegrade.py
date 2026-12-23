@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Deterministic SDR grading: render, candidate previews, comparisons and QA.
-
-Pixel math uses integers in encoded sRGB, not scene-linear film simulation.
-Comparisons use exact full-size before/after panels. LUT export/readback covers the existing integer looks; cards remain pending.
+"""Local SDR color grading. Use presets and sheet for the six cinematic looks.
+Use looks and candidates for the original three integer recipes.
+New outputs always require a fresh directory.
 """
 from __future__ import annotations
 
@@ -429,18 +428,46 @@ def build_parser():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--selftest', action='store_true', help='run synthetic grading/CLI tests')
     sub = parser.add_subparsers(dest='command')
-    sub.add_parser('looks', help='print the bundled recipes as JSON')
-    command = sub.add_parser("analyze", help="read-only JSON hue, saturation and channel-balance measurements; no automatic correction")
+    sub.add_parser('looks', help='print the original integer recipes')
+    sub.add_parser('presets', help='print the six floating-point cinematic recipes')
+    for name, help_text in (
+        ("sheet", "original and 2–3 cinematic proofs on one sheet"),
+        ("card", "2.39:1 still with dark matte and optional text"),
+        ("deliver", "JPEG, optional PNG16, still, before/after pair, cube and measured QA"),
+    ):
+        command = sub.add_parser(name, help=help_text)
+        command.add_argument("source", type=Path)
+        command.add_argument("--output", required=True, type=Path, help="new directory")
+        command.add_argument("--assume-srgb", action="store_true")
+        command.add_argument("--seed", type=int, default=0)
+        if name == "sheet":
+            command.add_argument("--strength", type=int, default=100)
+            command.add_argument("--max-edge", type=int, default=800)
+            command.add_argument("--looks", nargs="+", help="2 or 3 cinematic IDs, default from analyze")
+        else:
+            command.add_argument("--look", required=True, help="cinematic ID from presets")
+            command.add_argument("--strength", required=True, type=int, help="0..100")
+            command.add_argument("--crop-position", type=float, default=.5,
+                                 help="0 top/left, 1 bottom/right along the cropped axis")
+            command.add_argument("--title", default="")
+            command.add_argument("--subtitle", default="")
+            command.add_argument("--font", type=Path)
+            if name == "deliver":
+                command.add_argument("--bit-depth", type=int, choices=(8,16), default=8,
+                                     help="16 adds a full-resolution RGB16 PNG alongside JPEG")
+    command = sub.add_parser("analyze", help="read-only measurements and candidate recommendations")
     command.add_argument("source", type=Path)
     command.add_argument("--assume-srgb", action="store_true", help="explicitly confirm sRGB for an untagged source")
-    command = sub.add_parser('render', help='write render.png + privacy-safe report.json into a NEW directory')
+    command = sub.add_parser('render', help='full resolution JPEG or PNG and QA in a NEW directory')
     command.add_argument('source', type=Path)
     command.add_argument('--output', required=True, type=Path, help='new run directory; parent must exist')
     command.add_argument('--look', default='warm-muted')
-    command.add_argument('--strength', type=int, default=60, help='integer 0..100 (default: 60)')
+    command.add_argument('--strength', type=int, help="0..100 (cinematic 100, legacy 60)")
+    command.add_argument('--seed', type=int, help="cinematic grain and dither seed")
+    command.add_argument('--format', choices=('png', 'jpeg'), help="cinematic default JPEG, legacy PNG")
     command.add_argument('--assume-srgb', action='store_true', help='explicitly confirm sRGB for an untagged source')
-    command.add_argument("--bit-depth", type=int, choices=(8, 16), default=8,
-                             help="PNG sample depth; 16 expands the existing 8-bit grade without adding detail")
+    command.add_argument("--bit-depth", type=int, choices=(8, 16),
+                         help="PNG depth (legacy 16 expands an 8-bit result)")
     command = sub.add_parser('candidates', help='write three candidate PNGs + report.json into a NEW directory')
     command.add_argument('source', type=Path)
     command.add_argument('--output', required=True, type=Path, help='new run directory; parent must exist')
@@ -457,10 +484,11 @@ def build_parser():
     command.add_argument("--look", required=True, help="explicitly selected look; no automatic selection")
     command.add_argument("--strength", required=True, type=int, help="explicitly selected integer 0..100")
     command.add_argument("--assume-srgb", action="store_true", help="explicitly confirm sRGB for an untagged source")
-    command = sub.add_parser("lut", help="export 33-cube for an existing integer look; QA every supplied source pixel")
+    command.add_argument("--seed", type=int)
+    command = sub.add_parser("lut", help="export a 33-cube and verify every source pixel")
     command.add_argument("source", type=Path)
     command.add_argument("--output", required=True, type=Path, help="NEW directory for grade.cube and measured report.json")
-    command.add_argument("--look", required=True, help="existing look, explicitly selected; not the six planned looks")
+    command.add_argument("--look", required=True, help="ID from presets or looks")
     command.add_argument("--strength", required=True, type=int, help="explicitly selected integer 0..100")
     command.add_argument("--assume-srgb", action="store_true", help="explicitly confirm sRGB for an untagged source")
     return parser
@@ -475,15 +503,34 @@ def main(argv=None):
         from test_cinegrade import run_tests
         return run_tests('grade')
     try:
+        cinematic = args.command in {"analyze", "presets", "card", "sheet", "deliver"}
+        if args.command in {"render", "compare", "lut"}:
+            cinematic = args.look not in CANDIDATE_LOOKS
+            if not cinematic and (getattr(args, "format", None) == "jpeg" or getattr(args, "seed", None) is not None):
+                raise InputError("JPEG and seed require a cinematic look from presets")
+            if args.strength is None:
+                args.strength = 100 if cinematic else 60
+            if args.command != "lut" and args.seed is None:
+                args.seed = 0
+        if cinematic:
+            try:
+                from cinematic_output import execute
+                result = execute(args)
+            except InputError:
+                raise
+            except ImportError as exc:
+                raise InputError(f"missing cinematic dependency: {exc.name}") from None
+            except OSError:
+                raise InputError("read or output write failed; keep partial results and use a new directory") from None
+            except ValueError as exc:
+                raise InputError(str(exc)) from None
+            print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False))
+            return 1 if result.get("status") == "qa_failed" else 0
         if args.command == 'looks':
             print(json.dumps(load_looks(), ensure_ascii=False, indent=2, sort_keys=True))
-        elif args.command == "analyze":
-            from photo_analysis import analyze
-            print(json.dumps(analyze(args.source, assume_srgb=args.assume_srgb),
-                             ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False))
         elif args.command == 'render':
             report = render(args.source, args.output, look=args.look,
-                            strength=args.strength, assume_srgb=args.assume_srgb, bit_depth=args.bit_depth)
+                            strength=args.strength, assume_srgb=args.assume_srgb, bit_depth=args.bit_depth or 8)
             print(json.dumps({'status': 'complete', 'output': 'render.png',
                               'look': args.look, 'pixel_sha256': report['output']['pixel_sha256'],
                               'warnings': report['input']['warnings'] + _qa_warnings(report["qa"])}))

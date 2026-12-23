@@ -2,7 +2,7 @@
 name: photo-spread-composer
 description: 当使用者说"把这些照片排成一版"、"做一张照片展示海报"、"仿报纸摄影版那种排版"、"这组照片怎么摆"、"做个 photo essay 的版面"时使用。输入一组照片加署名，分两步：先产出 spread-plan.md（分带、定主次、排序、每带的图注与署名、被舍弃的照片及原因），等确认后再产出单文件 spread.html（照片按需缩放并内联，可打印成 PDF）。这个 skill 不提供固定版式——它给的是带状构图的语法与协议，具体谁大谁小、分几带、怎么排由模型和使用者判断。每张照片必须有署名，分辨率不足会被拦下。只想把自己拍的 3–9 张按原顺序拼成一张长图、网格或一页 PDF，不要分带主次和署名时，用 photo-series-layout。
 category: coding-helper/ui-design
-version: 0.1.2
+version: 0.1.3
 status: draft
 priority: P2
 compatible_agents:
@@ -50,7 +50,17 @@ suggest_hint: 有一组照片要排版？用「照片版面」先定主次分带
   反过来，要刊物或展板那样分带、定主次、每带带署名的版面，或者照片超过 9 张，才用这个 skill
 - 产品卖点或研究结果收成一张总结图 → 用 `bento-infographic`
 - 整套演示 → 用 `keynote-deck-builder`
-- 要修图、调色、批量处理 → 这个 skill 只排版，不改动照片内容
+- 只想给照片做电影感调色、看不同色调的小样或出宽银幕剧照，用 `photo-cinematic-grade`。其他修图和批量处理也在排版前完成。
+
+### 先调色，再排版
+
+按摄影者选定的方向，用 `photo-cinematic-grade` 从每张原片单独导出。已有满意的成片可直接排版。把选定的全尺寸 `render.jpg` 或 RGB8 `render.png` 逐张传给测量脚本。保留 RGB16 母版，排版用同次交付的 JPEG。不要扫描整个交付目录，以免混入小样、对比图和剧照卡。
+
+```bash
+python3 scripts/measure_photos.py day/render.jpg night/render.jpg
+```
+
+同名文件在测量表里用目录区分。`plan.json` 的 `src` 要写相对于方案文件的实际路径，逐张核对尺寸和顺序。成片不保留作者 EXIF，向拍摄者核实署名后填入每带的 `credit`，不要把调色报告、目录名或风格名当署名。
 
 ## 输入 / Inputs
 
@@ -299,6 +309,7 @@ h · [ Σ aᵢ + Σ 1/Sⱼ ] = W − (n−1)·g − Σ wₖ + Σ (mⱼ−1)·g /
 
 | 版本 | 日期 | 变更 | 类型 |
 |---|---|---|---|
+| 0.1.3 | 2026-12-22 | 衔接电影感调色成片，区分不同目录下的同名照片，修正色彩统计和分辨率提示 | patch |
 | 0.1.2 | 2026-10-10 | 分流改指 `bento-infographic`（`launch-summary-panel` 已废弃） | patch |
 | 0.1.1 | 2026-09-26 | 脚本改走共用 image_io：按 EXIF 方向转正（竖拍不再横躺、带高不再按横图算），保留 ICC、透明铺纸色，HEIC 与缺图给出可读提示；修模板注释里的占位字面量导致整版照片注入两次；改用 argparse 并补 --selftest；单张照片改指 photo-caption-writer / photo-exif-frame / photo-poster-stylist，补与 photo-series-layout 的判别句；注明 Pillow 依赖 | patch |
 | 0.1.0 | 2026-08-21 | 初始草稿。协议与语法分离，位置全部由带高方程解出，主次与分带留给判断 | minor |
