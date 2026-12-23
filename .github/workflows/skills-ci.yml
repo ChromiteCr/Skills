@@ -17,7 +17,7 @@ jobs:
     name: Required validation
     # Existing photography tests exercise Apple's Display P3 ICC profile.
     # Run on a hosted Mac rather than returning a green Linux skip.
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 45
     env:
       PYTHONDONTWRITEBYTECODE: "1"
@@ -82,6 +82,15 @@ jobs:
           # Fail closed for missing history; never silently replace it with no tests.
           test -n "$BASE_SHA"
           python scripts/pr_automation/ci.py --mode ci --base "$BASE_SHA" --branch "$HEAD_BRANCH"
+
+      - name: Exercise photo skills for the Intel runner trial
+        if: ${{ github.event_name == 'pull_request' && github.head_ref == 'codex/ci-macos15-intel' }}
+        run: |
+          python scripts/pr_automation/ci.py --mode ci \
+            --skill photo-cinematic-grade \
+            --skill photo-exif-frame \
+            --skill photo-poster-stylist \
+            --skill photo-spread-composer
 
   gate:
     name: Skills gate
